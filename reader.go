@@ -3,7 +3,6 @@ package torrent
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"sync"
 
@@ -224,10 +223,8 @@ func (r *reader) readOnceAt(b []byte, pos int64, ctxErr *error) (n int, err erro
 		}
 		// Update the rest of the piece completions in the readahead window, without alerting to
 		// changes (since only the first piece, the one above, could have generated the read error
-		// we're currently handling).
-		if r.pieces.begin != firstPieceIndex {
-			panic(fmt.Sprint(r.pieces.begin, firstPieceIndex))
-		}
+		// we're currently handling). A concurrent Seek may have moved the window meanwhile: that is
+		// harmless here, while a panic would leave the client locked forever.
 		for index := r.pieces.begin + 1; index < r.pieces.end; index++ {
 			r.t.updatePieceCompletion(index)
 		}

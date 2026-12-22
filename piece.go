@@ -241,6 +241,16 @@ func (p *Piece) UpdateCompletion() {
 	p.t.updatePieceCompletion(p.index)
 }
 
+// ForgetChunks makes the client request the chunks of an incomplete piece again. Storage that drops
+// such a piece must call it after the data is gone: the chunks still count as received otherwise,
+// and a responsive reader is told it can read them.
+func (p *Piece) ForgetChunks() {
+	p.t.cl.lock()
+	defer p.t.cl.unlock()
+	p.t.pendAllChunkSpecs(p.index)
+	p.t.onIncompletePiece(p.index)
+}
+
 func (p *Piece) completion() (ret storage.Completion) {
 	ret.Complete = p.t.pieceComplete(p.index)
 	ret.Ok = p.storageCompletionOk
